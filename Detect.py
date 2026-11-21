@@ -133,6 +133,35 @@ def input_prefilled(prompt, prefill=''):
 
 
 # =========================================================
+# UNICODE PATH HELPER
+# =========================================================
+
+def get_short_path_name(long_name):
+    """
+    OpenCV on Windows crashes when reading files with emojis or unicode in the path.
+    This converts the path to a DOS 8.3 short path (ASCII only) to bypass the bug.
+    """
+    if sys.platform != 'win32':
+        return long_name
+    from ctypes import wintypes
+    _GetShortPathNameW = ctypes.windll.kernel32.GetShortPathNameW
+    _GetShortPathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    _GetShortPathNameW.restype = wintypes.DWORD
+
+    # Get the absolute path first
+    abs_name = os.path.abspath(long_name)
+
+    output_buf_size = _GetShortPathNameW(abs_name, None, 0)
+    if output_buf_size == 0:
+        return long_name
+    output_buf = ctypes.create_unicode_buffer(output_buf_size)
+    needed = _GetShortPathNameW(abs_name, output_buf, output_buf_size)
+    if output_buf_size == needed + 1:
+        return output_buf.value
+    return long_name
+
+
+# =========================================================
 # CONFIG
 # =========================================================
 
@@ -251,10 +280,13 @@ def match_face(embedding):
 def extract_video_frames(
         video_path
 ):
+    import uuid
+    # OpenCV's VideoCapture simply cannot handle unicode paths on Windows.
+    # The safest way is to copy it to a temporary ASCII name, read it, and delete it.
+    temp_path = f"temp_video_{uuid.uuid4().hex}.mp4"
+    shutil.copy2(video_path, temp_path)
 
-    cap=cv2.VideoCapture(
-        video_path
-    )
+    cap=cv2.VideoCapture(temp_path)
 
     fps=cap.get(
         cv2.CAP_PROP_FPS
@@ -277,6 +309,12 @@ def extract_video_frames(
             break
 
         if frame_number%interval==0:
+            
+            # Preserve details in high-res video frames
+            img_h, img_w = frame.shape[:2]
+            if max(img_h, img_w) > 2000:
+                scale = 2000 / max(img_h, img_w)
+                frame = cv2.resize(frame, (int(img_w * scale), int(img_h * scale)), interpolation=cv2.INTER_AREA)
 
             frames.append(
                 frame
@@ -285,6 +323,10 @@ def extract_video_frames(
         frame_number+=1
 
     cap.release()
+    try:
+        os.remove(temp_path)
+    except Exception:
+        pass
 
     return frames
 
@@ -497,12 +539,23 @@ for filename in os.listdir(
 
     if extension in IMAGE_EXTENSIONS:
 
-        image=cv2.imread(
-            filepath
-        )
+        try:
+            with open(filepath, 'rb') as f:
+                chunk = f.read()
+            chunk_arr = np.frombuffer(chunk, dtype=np.uint8)
+            image = cv2.imdecode(chunk_arr, cv2.IMREAD_COLOR)
+        except Exception:
+            image = None
 
         if image is None:
             continue
+            
+        # High-resolution images (4K/8K) lose massive detail when the detector forcefully downscales them internally.
+        # We manually downscale them using high-quality INTER_AREA interpolation to preserve face sharpness.
+        img_h, img_w = image.shape[:2]
+        if max(img_h, img_w) > 2000:
+            scale = 2000 / max(img_h, img_w)
+            image = cv2.resize(image, (int(img_w * scale), int(img_h * scale)), interpolation=cv2.INTER_AREA)
 
         faces=app.get(
             image
