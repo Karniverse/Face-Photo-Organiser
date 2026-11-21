@@ -1,0 +1,4 @@
+rsync -rltvz --no-perms --no-owner --no-group --remove-source-files --progress -e "C:/ProgramData/chocolatey/lib/rsync/tools/bin/ssh.exe -i /cygdrive/c/Users/username/.ssh/ssh-key-2026-10-20.key -o UserKnownHostsFile=/cygdrive/c/Users/username/.ssh/known_hosts" ubuntu@140.245.196.251:/home/ubuntu/Telebot/downloads/ "/cygdrive/e/PROJECT/PYTHON PROJECTS/Face-Photo-Organiser/photos/"
+
+
+robocopy "%SOURCE%" "%DEST%" /MOV /E /Z /R:3 /W:5 /NP
