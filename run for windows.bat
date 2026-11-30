@@ -6,7 +6,7 @@ cls
 ::robocopy "\\orangepizero2w\OPI-Home\Telebot\Downloads" "photos" /MOV /E /Z /R:3 /W:5 /NP
 
 :: 1. Run file transfer (ensure MoveFilesFromOPI.bat has no 'pause' inside it)
-call "MoveFilesFromOCI.bat"
+call "MoveFilesFromOPI.bat"
 
 :: 1. Run file transfer (ensure MoveFilesFromTelegram.bat has no 'pause' inside it)
 call "MoveFilesFromTelegram.bat"

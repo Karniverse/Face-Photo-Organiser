@@ -2,7 +2,7 @@
 setlocal
 
 :: Define Source (NAS UNC Path or Mapped Drive) and Destination (Local Folder)
-set "SOURCE=\\orangepizero2w\OPI-Home\Telebot\Downloads"
+set "SOURCE=\\orangepizero2w\OPI-Home\Instagram"
 set "DEST=photos"
 
 :: Optional: Provide credentials if the NAS share is not already authenticated
